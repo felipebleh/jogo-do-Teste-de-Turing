@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teste de Turing da Arte — Expedição 2050</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23040611' stroke='%2300f0ff' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='11' fill='%2300ffa3'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Fundo holográfico 2050 -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div class="holo-grid" aria-hidden="true"></div>
+  <div class="ambient-glows" aria-hidden="true">
+    <div class="glow glow-cyan"></div>
+    <div class="glow glow-violet"></div>
+  </div>
+
+  <!-- Barra superior compacta -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="home-btn" class="brand-btn" type="button" title="Voltar ao início">
+        <span class="brand-emblem" aria-hidden="true">
+          <span class="emblem-ring"></span>
+          <span class="emblem-core"></span>
+        </span>
+        <span class="brand-text">Teste de Turing da Arte</span>
+      </button>
+    </div>
+
+    <div id="progress-container" class="progress-container hidden">
+      <div id="round-dots" class="round-dots" aria-label="Progresso das rodadas"></div>
+      <span id="round-counter" class="round-counter">1/5</span>
+    </div>
+
+    <div class="topbar-right">
+      <div id="score-pill" class="score-pill hidden" title="Acertos nas rodadas">
+        <span class="score-dot" aria-hidden="true"></span>
+        <span id="score-value" class="score-value">0 / 5</span>
+      </div>
+
+      <button id="sfx-btn" class="icon-btn" type="button" title="Alternar efeitos sonoros" aria-pressed="true">
+        <svg id="sfx-icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </svg>
+        <svg id="sfx-icon-off" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <line x1="23" y1="9" x2="17" y2="15" />
+          <line x1="17" y1="9" x2="23" y2="15" />
+        </svg>
+      </button>
+
+      <button id="fullscreen-btn" class="icon-btn" type="button" title="Tela cheia (modo projetor)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+        </svg>
+        <span class="btn-label-desktop">Projetor</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="app-root" class="app-root">
+    <!-- TELA 1: INTRO MINIMALISTA 2050 -->
+    <section id="screen-intro" class="screen screen-intro active">
+      <div class="intro-card glass-panel">
+        <div class="hud-tag">
+          <span class="hud-pulse" aria-hidden="true"></span>
+          EXPEDIÇÃO 2050 · ARTE &amp; IA
+        </div>
+
+        <h1 class="hero-title">
+          Teste de Turing <span class="title-gradient" style="white-space: nowrap;">da Arte</span>
+        </h1>
+
+        <p class="hero-subtitle">Humano ou Inteligência Artificial?</p>
+
+        <div class="categories-strip" aria-label="Categorias do desafio">
+          <div class="cat-chip"><span>01</span> Pintura</div>
+          <div class="cat-chip"><span>02</span> Música</div>
+          <div class="cat-chip"><span>03</span> Fotografia</div>
+          <div class="cat-chip"><span>04</span> Escultura</div>
+          <div class="cat-chip"><span>05</span> Cinema</div>
+        </div>
+
+        <div class="intro-actions">
+          <button id="start-game-btn" class="btn btn-primary btn-lg" type="button">
+            Iniciar Desafio
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" width="20" height="20" aria-hidden="true">
+              <path d="M5 12h14M13 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA 2: RODADA -->
+    <section id="screen-round" class="screen screen-round">
+      <div class="round-header">
+        <div class="round-heading-line">
+          <span id="round-badge" class="round-pill">01 · Pintura</span>
+          <h2 id="round-question" class="round-question">Qual dessas obras artísticas foi feita por humanos?</h2>
+        </div>
+        <p id="round-hint" class="round-hint hidden"></p>
+      </div>
+
+      <!-- Faixa compacta de veredito (após revelar) -->
+      <div id="verdict-banner" class="verdict-banner hidden" role="status" aria-live="polite">
+        <div id="verdict-icon" class="verdict-icon" aria-hidden="true"></div>
+        <div class="verdict-content">
+          <strong id="verdict-title" class="verdict-title"></strong>
+          <span id="verdict-text" class="verdict-text"></span>
+        </div>
+      </div>
+
+      <!-- Controle extra de som para vídeos -->
+      <div id="media-toolbar" class="media-toolbar hidden">
+        <button id="mute-videos-btn" class="icon-btn btn-sm" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5z" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
+          </svg>
+          <span>Som: Ligado</span>
+        </button>
+      </div>
+
+      <!-- Grade A vs B -->
+      <div id="artworks-grid" class="artworks-grid">
+        <!-- Card A -->
+        <article id="card-A" class="artwork-card glass-panel" data-choice="A">
+          <div class="card-top">
+            <div class="card-top-left">
+              <span id="label-A" class="obra-label">Obra A</span>
+              <span id="picked-A" class="picked-tag hidden">Seu voto</span>
+            </div>
+            <span id="badge-A" class="origin-badge hidden"></span>
+          </div>
+
+          <div id="media-A" class="media-stage"></div>
+
+          <div id="meta-A" class="reveal-meta hidden">
+            <h3 id="title-A" class="meta-title"></h3>
+            <p id="author-A" class="meta-author"></p>
+            <p id="note-A" class="meta-note"></p>
+          </div>
+
+          <div id="footer-A" class="card-footer">
+            <button id="pick-A" class="pick-btn" data-choice="A" type="button">
+              <span class="pick-radio" aria-hidden="true"></span>
+              <span class="pick-text">Escolher A</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Card B -->
+        <article id="card-B" class="artwork-card glass-panel" data-choice="B">
+          <div class="card-top">
+            <div class="card-top-left">
+              <span id="label-B" class="obra-label">Obra B</span>
+              <span id="picked-B" class="picked-tag hidden">Seu voto</span>
+            </div>
+            <span id="badge-B" class="origin-badge hidden"></span>
+          </div>
+
+          <div id="media-B" class="media-stage"></div>
+
+          <div id="meta-B" class="reveal-meta hidden">
+            <h3 id="title-B" class="meta-title"></h3>
+            <p id="author-B" class="meta-author"></p>
+            <p id="note-B" class="meta-note"></p>
+          </div>
+
+          <div id="footer-B" class="card-footer">
+            <button id="pick-B" class="pick-btn" data-choice="B" type="button">
+              <span class="pick-radio" aria-hidden="true"></span>
+              <span class="pick-text">Escolher B</span>
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <!-- Terceira opção: Nenhum dos dois -->
+      <div id="none-option-wrap" class="none-option-wrap">
+        <button id="pick-NONE" class="pick-btn pick-none-btn" data-choice="NONE" type="button">
+          <span class="pick-radio" aria-hidden="true"></span>
+          <span class="pick-text">Nenhum dos dois</span>
+        </button>
+      </div>
+
+      <!-- Botão Revelar (antes da revelação) -->
+      <div id="vote-actions" class="vote-actions">
+        <button id="reveal-btn" class="btn btn-primary btn-lg" disabled type="button">
+          Revelar
+        </button>
+      </div>
+
+      <!-- Card HORIZONTE 2050 (após revelar) -->
+      <section id="future-card" class="future-card glass-panel hidden" aria-label="Horizonte 2050">
+        <div class="future-header">
+          <span class="future-pill">
+            <span class="hud-pulse" aria-hidden="true"></span>
+            HORIZONTE 2050
+          </span>
+          <h3 id="future-headline" class="future-headline"></h3>
+        </div>
+        <p id="future-body" class="future-body"></p>
+        <div class="debate-box">
+          <span class="debate-tag">Debate</span>
+          <p id="future-question" class="debate-question"></p>
+        </div>
+      </section>
+
+      <!-- Avançar -->
+      <div id="next-actions" class="next-actions hidden">
+        <button id="next-round-btn" class="btn btn-primary btn-lg" type="button">
+          Próxima Rodada
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" width="20" height="20" aria-hidden="true">
+            <path d="M5 12h14M13 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- TELA 3: RESUMO FINAL -->
+    <section id="screen-summary" class="screen screen-summary">
+      <div class="summary-hero glass-panel">
+        <div class="hud-tag">
+          <span class="hud-pulse" aria-hidden="true"></span>
+          EXPEDIÇÃO 2050 · RESULTADO
+        </div>
+        <div class="summary-score-wrap">
+          <span id="summary-score" class="summary-score">0 / 5</span>
+          <h2 id="summary-rank" class="summary-rank">Olho de Curador</h2>
+        </div>
+        <p id="summary-message" class="summary-message"></p>
+      </div>
+
+      <div class="summary-section">
+        <div id="recap-grid" class="recap-grid"></div>
+      </div>
+
+      <div class="summary-section">
+        <h3 class="section-title">Debate Final</h3>
+        <div id="debrief-grid" class="debrief-grid"></div>
+      </div>
+
+      <div class="summary-actions">
+        <button id="restart-btn" class="btn btn-primary btn-lg" type="button">
+          Jogar Novamente
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Lightbox de ampliação -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Imagem ampliada">
+    <button id="lightbox-close" class="lightbox-close" title="Fechar (Esc)" type="button" aria-label="Fechar">&times;</button>
+    <figure class="lightbox-figure">
+      <img id="lightbox-img" src="" alt="" />
+      <figcaption id="lightbox-caption"></figcaption>
+    </figure>
+  </div>
+
+  <script src="rounds-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
